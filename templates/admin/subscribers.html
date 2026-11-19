@@ -32,7 +32,7 @@
           <td>{{ subscriber.email }}</td>
           <td>{{ subscriber.address or '—' }}</td>
           <td>{{ subscriber.phone or '—' }}</td>
-          <td>{{ subscriber.created_at.strftime('%b %d, %Y') }}</td>
+          <td>{{ subscriber.created_at|localtime('%b %d, %Y') }}</td>
           <td>
             <form method="post" action="{{ url_for('admin_subscriber_delete', subscriber_id=subscriber.id) }}" onsubmit="return confirm('Remove this subscriber?');" style="display:inline;">
               <button type="submit" class="btn btn-small btn-danger">Remove</button>

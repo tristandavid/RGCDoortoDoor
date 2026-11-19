@@ -9,3 +9,4 @@ qrcode>=7.4.2
 PyJWT>=2.8.0
 google-auth>=2.29.0
 requests>=2.31.0
+tzdata>=2024.1

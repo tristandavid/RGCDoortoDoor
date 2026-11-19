@@ -5,7 +5,7 @@
 <div class="page-header">
   <div class="container">
     <h1>{{ post.title }}</h1>
-    <p>{{ post.created_at.strftime('%B %d, %Y') }}{% if not post.is_published %} &mdash; <strong>Draft (not public)</strong>{% endif %}</p>
+    <p>{{ post.created_at|localtime('%B %d, %Y') }}{% if not post.is_published %} &mdash; <strong>Draft (not public)</strong>{% endif %}</p>
   </div>
 </div>
 

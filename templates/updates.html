@@ -22,7 +22,7 @@
             {% endif %}
             <h3 style="margin-top:0;">{{ post.title }}</h3>
             <p style="color:var(--text-muted); margin:0 0 .5rem; font-size:.85rem;">
-              {{ post.created_at.strftime('%B %d, %Y') }}
+              {{ post.created_at|localtime('%B %d, %Y') }}
             </p>
             {# Strip HTML tags for the preview snippet #}
             <p style="margin:0; color:var(--text);">

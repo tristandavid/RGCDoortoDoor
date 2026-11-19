@@ -15,7 +15,8 @@ import urllib.parse
 import urllib.request
 import uuid
 import zipfile
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from email.message import EmailMessage
 from functools import wraps
@@ -999,7 +1000,7 @@ def _order_invoice_pdf_response(order):
     ]
     buffer = render_invoice_pdf(
         invoice_number=order.order_number,
-        issue_date=order.created_at.date(),
+        issue_date=to_local(order.created_at).date(),
         bill_to_lines=bill_to,
         items=items,
         subtotal=order.subtotal,
@@ -2111,6 +2112,55 @@ def set_setting(key, value):
     db.session.commit()
 
 
+# ---------------------------------------------------------------------------
+# Display timezone
+#
+# Everything is STORED as naive UTC (datetime.utcnow()) and the JSON API
+# keeps sending UTC with a "Z". The owner picks how times are SHOWN on the
+# website from Admin > Site Settings. "eastern" follows Toronto's rules and
+# flips between EST and EDT by itself; "est"/"edt" pin the offset all year.
+# ---------------------------------------------------------------------------
+
+DISPLAY_TIMEZONES = {
+    "eastern": ("Eastern Time — automatic (EST in winter, EDT in summer)", "America/Toronto"),
+    "est": ("EST — Eastern Standard Time, always UTC-5", timezone(timedelta(hours=-5), "EST")),
+    "edt": ("EDT — Eastern Daylight Time, always UTC-4", timezone(timedelta(hours=-4), "EDT")),
+    "utc": ("UTC", timezone.utc),
+}
+DEFAULT_DISPLAY_TIMEZONE = "eastern"
+
+
+def get_display_timezone_key():
+    key = get_setting("display_timezone", DEFAULT_DISPLAY_TIMEZONE)
+    return key if key in DISPLAY_TIMEZONES else DEFAULT_DISPLAY_TIMEZONE
+
+
+def get_display_tz():
+    tz = DISPLAY_TIMEZONES[get_display_timezone_key()][1]
+    return ZoneInfo(tz) if isinstance(tz, str) else tz
+
+
+def to_local(dt):
+    """Naive-UTC (or aware) datetime -> aware datetime in the display zone."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(get_display_tz())
+
+
+def local_today():
+    """Today's date in the display zone (not UTC's, which is already
+    'tomorrow' for Toronto after 7pm EST / 8pm EDT)."""
+    return to_local(datetime.utcnow()).date()
+
+
+@app.template_filter("localtime")
+def localtime_filter(dt, fmt="%b %d, %Y"):
+    local = to_local(dt)
+    return local.strftime(fmt) if local else ""
+
+
 def _reset_pg_sequence(table_name):
     """Reset a single Postgres table's id sequence to MAX(id)+1. No-op (and
     safe to call) on SQLite, and safe to call on a table with no such
@@ -2641,7 +2691,7 @@ def book_a_pickup():
         else:
             try:
                 pickup_date = datetime.strptime(pickup_date_raw, "%Y-%m-%d").date()
-                if pickup_date < datetime.utcnow().date():
+                if pickup_date < local_today():
                     errors.append("Pickup date can't be in the past.")
             except ValueError:
                 errors.append("Please choose a valid pickup date.")
@@ -3438,7 +3488,7 @@ def admin_invoice_new():
                 flash(error, "error")
             return render_template(
                 "admin/invoice_form.html", form=request.form,
-                today=datetime.utcnow().date().isoformat(),
+                today=local_today().isoformat(),
             )
 
         invoice = ManualInvoice(
@@ -3464,7 +3514,7 @@ def admin_invoice_new():
 
     return render_template(
         "admin/invoice_form.html", form=request.form,
-        today=datetime.utcnow().date().isoformat(),
+        today=local_today().isoformat(),
     )
 
 
@@ -4114,6 +4164,9 @@ def admin_settings():
     return render_template(
         "admin/settings.html",
         social_platforms=SOCIAL_PLATFORMS,
+        timezone_options=[(k, v[0]) for k, v in DISPLAY_TIMEZONES.items()],
+        current_timezone=get_display_timezone_key(),
+        timezone_now=to_local(datetime.utcnow()),
         mfa_enabled=mfa_is_enabled(session.get("admin_identity", "owner")),
         # Freshly (re)generated backup codes, shown exactly once, right here
         # on Settings — see admin_settings_mfa_setup and
@@ -4133,6 +4186,18 @@ def admin_settings_remove_favicon():
         set_setting("favicon_filename", None)
         db.session.commit()
         flash("Site icon removed — back to the default.", "success")
+    return redirect(url_for("admin_settings"))
+
+
+@app.route("/admin/settings/timezone", methods=["POST"])
+@login_required
+def admin_settings_timezone():
+    choice = (request.form.get("display_timezone") or "").strip()
+    if choice not in DISPLAY_TIMEZONES:
+        flash("Please choose a valid timezone.", "error")
+        return redirect(url_for("admin_settings"))
+    set_setting("display_timezone", choice)
+    flash(f"Website timezone set to {DISPLAY_TIMEZONES[choice][0]}.", "success")
     return redirect(url_for("admin_settings"))
 
 
@@ -4788,6 +4853,22 @@ def api_fcm_register():
     return jsonify(ok=True)
 
 
+@app.route("/api/v1/timezone")
+@api_login_required
+def api_timezone():
+    """The website's chosen display timezone, so the manager app can show
+    times the same way. Timestamps elsewhere in the API stay UTC ('Z')."""
+    key = get_display_timezone_key()
+    now = to_local(datetime.utcnow())
+    return jsonify(
+        key=key,
+        label=DISPLAY_TIMEZONES[key][0],
+        abbreviation=now.tzname(),
+        utc_offset_minutes=int(now.utcoffset().total_seconds() // 60),
+        iana_name=("America/Toronto" if key == "eastern" else None),
+    )
+
+
 @app.route("/api/v1/summary")
 @api_login_required
 @api_owner_required
@@ -4922,7 +5003,7 @@ def api_manual_invoice():
         customer_email=customer_email,
         customer_phone=customer_phone,
         customer_address=shipping_address,
-        issue_date=datetime.utcnow().date(),
+        issue_date=local_today(),
         apply_tax=False,
         tax_override=tax_override,
     )

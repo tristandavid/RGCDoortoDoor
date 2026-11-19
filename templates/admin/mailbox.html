@@ -43,7 +43,7 @@
         </td>
         <td>{{ msg.subject or '(no subject)' }}</td>
         <td style="font-weight:400; color:var(--text-muted);">{{ msg.preview }}</td>
-        <td style="font-weight:400;">{{ msg.created_at.strftime('%b %d, %Y %I:%M %p') }}</td>
+        <td style="font-weight:400;">{{ msg.created_at|localtime('%b %d, %Y %I:%M %p %Z') }}</td>
         <td style="display:flex; gap:6px;">
           <a href="{{ url_for('admin_mailbox_thread', thread_key=msg.thread_key) }}" class="btn btn-small btn-primary">Open</a>
           <form method="post" action="{{ url_for('admin_mailbox_thread_delete', thread_key=msg.thread_key) }}"

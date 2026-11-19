@@ -60,6 +60,31 @@
 </div>
 
 <div class="admin-card" style="margin-top:20px;">
+  <h3 style="margin-top:0;">Website Timezone</h3>
+  <p style="color:var(--text-muted); margin-top:-8px;">
+    Choose which timezone dates and times are shown in across the website.
+    Times are always saved in UTC underneath, so switching this never changes your data.
+    Right now it is <strong>{{ timezone_now.strftime('%b %d, %Y %I:%M %p %Z') }}</strong>.
+  </p>
+  <form class="admin-form" method="post" action="{{ url_for('admin_settings_timezone') }}" style="margin-top:20px;">
+    <div>
+      <label for="display_timezone">Timezone</label>
+      <select id="display_timezone" name="display_timezone">
+        {% for key, label in timezone_options %}
+          <option value="{{ key }}" {{ 'selected' if key == current_timezone }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary">Save Timezone</button>
+    </div>
+  </form>
+  <p style="color:var(--text-muted); font-size:.85rem; margin-bottom:0;">
+    Note: the RGC Manager Android app shows its own times (currently UTC) and doesn't follow this setting yet.
+  </p>
+</div>
+
+<div class="admin-card" style="margin-top:20px;">
   <h3 style="margin-top:0;">Two-Factor Authentication</h3>
   <p style="color:var(--text-muted); margin-top:-8px;">
     For your account only ({{ admin_username }}{{ ' — technical account' if not is_owner_account else '' }}).

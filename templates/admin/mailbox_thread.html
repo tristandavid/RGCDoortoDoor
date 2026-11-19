@@ -18,7 +18,7 @@
     <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
       <strong>{{ 'You' if msg.direction == 'outbound' else (msg.from_name or msg.from_email) }}</strong>
       <div style="display:flex; align-items:center; gap:10px;">
-        <span style="color:var(--text-muted); font-size:0.85rem;">{{ msg.created_at.strftime('%b %d, %Y %I:%M %p') }}</span>
+        <span style="color:var(--text-muted); font-size:0.85rem;">{{ msg.created_at|localtime('%b %d, %Y %I:%M %p %Z') }}</span>
         <form method="post" action="{{ url_for('admin_mailbox_message_delete', thread_key=thread_key, message_id=msg.id) }}"
               onsubmit="return confirm('Delete this message?');">
           <button type="submit" class="btn btn-small btn-danger" title="Delete message" style="padding:2px 8px; font-size:0.85rem;">🗑️</button>

@@ -41,7 +41,7 @@
             <span class="badge badge-delayed">Inactive</span>
           {% endif %}
         </td>
-        <td>{{ user.created_at.strftime('%b %d, %Y') }}</td>
+        <td>{{ user.created_at|localtime('%b %d, %Y') }}</td>
         <td style="white-space:nowrap;" class="admin-actions">
           <a href="{{ url_for('admin_user_edit', user_id=user.id) }}" class="btn btn-sm btn-outline">Edit page access</a>
           <form method="post" action="{{ url_for('admin_user_delete', user_id=user.id) }}"

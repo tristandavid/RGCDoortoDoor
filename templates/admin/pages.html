@@ -22,7 +22,7 @@
       {% for page in pages %}
       <tr>
         <td>{{ page.label }}</td>
-        <td>{{ page.updated_at.strftime('%b %d, %Y') }}</td>
+        <td>{{ page.updated_at|localtime('%b %d, %Y') }}</td>
         <td>
           <a href="{{ url_for('admin_page_edit', slug=page.slug) }}" class="btn btn-small">Edit</a>
         </td>

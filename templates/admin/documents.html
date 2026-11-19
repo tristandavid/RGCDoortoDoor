@@ -41,7 +41,7 @@
         <td>{{ document.category or '—' }}</td>
         <td><span class="badge badge-status">{{ document.extension|upper }}</span></td>
         <td>{{ document.file_size_display }}</td>
-        <td>{{ document.created_at.strftime('%b %d, %Y') }}</td>
+        <td>{{ document.created_at|localtime('%b %d, %Y') }}</td>
         <td>
           <div class="admin-actions">
             <a href="{{ url_for('admin_document_preview', document_id=document.id) }}" class="btn btn-small">Preview</a>
