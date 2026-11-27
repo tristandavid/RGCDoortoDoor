@@ -1123,6 +1123,23 @@ ADMIN_SECTIONS = [
 OWNER_ONLY_ADMIN_SECTIONS = {"Mailbox", "Orders", "Invoices", "Pickups", "Subscribers", "Users"}
 
 
+def _static_versioned(filename):
+    """url_for('static', ...) plus ?v=<file's modified time>. nginx tells
+    browsers (and Cloudflare) to keep /static/ files for 30 days, so after an
+    update visitors could keep running the OLD style.css / JS against the NEW
+    HTML -- e.g. the homepage slideshow showing every picture stacked on top
+    of each other. The ?v= value changes whenever the file does, which forces
+    a fresh copy exactly when one exists and keeps the long cache otherwise."""
+    try:
+        version = int(os.path.getmtime(os.path.join(app.static_folder, filename)))
+    except OSError:
+        version = 0
+    return url_for("static", filename=filename, v=version)
+
+
+app.jinja_env.globals["static_v"] = _static_versioned
+
+
 @app.context_processor
 def inject_globals():
     favicon_key = get_setting("favicon_filename")
