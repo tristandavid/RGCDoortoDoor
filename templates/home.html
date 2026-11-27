@@ -4,47 +4,69 @@
 
 <section class="hero">
   <div class="container hero-inner hero-inner--split">
-    <div class="hero-media">
+    <div class="hero-media" data-hero-slider data-interval="{{ hero_interval_ms }}">
       <div class="hero-media-frame">
-        <img src="{{ url_for('static', filename='images/hero-flyer.png') }}" alt="World map showing RGC's door-to-door shipping route from Toronto, Canada to Manila, Philippines, plus photos of an RGC delivery van">
-        <svg class="hero-route" viewBox="0 0 1890 1500" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-          <!-- Dashed flight-path arc between the two pins below, with a
-               parcel icon that travels back and forth along it. -->
-          <path class="hero-route-path" d="M 527 203 Q 1022 109 1518 288" fill="none"/>
-          <g class="hero-route-marker">
-            <circle r="16" fill="#ffb703" stroke="#ffffff" stroke-width="4"/>
-            <rect x="-8" y="-7" width="16" height="12" rx="2" fill="#3a2200"/>
-            <rect x="-8" y="-7" width="16" height="4" fill="#fff" opacity="0.55"/>
-          </g>
+        {% set total_slides = hero_slides|length + (1 if hero_show_map else 0) %}
+        {% if hero_show_map %}
+        <!-- Slide 1: the built-in Toronto -> Manila route map -->
+        <div class="hero-slide is-active" data-hero-slide>
+            <img src="{{ url_for('static', filename='images/hero-flyer.png') }}" alt="World map showing RGC's door-to-door shipping route from Toronto, Canada to Manila, Philippines, plus photos of an RGC delivery van">
+            <svg class="hero-route" viewBox="0 0 1890 1500" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+              <!-- Dashed flight-path arc between the two pins below, with a
+                   parcel icon that travels back and forth along it. -->
+              <path class="hero-route-path" d="M 527 203 Q 1022 109 1518 288" fill="none"/>
+              <g class="hero-route-marker">
+                <circle r="16" fill="#ffb703" stroke="#ffffff" stroke-width="4"/>
+                <rect x="-8" y="-7" width="16" height="12" rx="2" fill="#3a2200"/>
+                <rect x="-8" y="-7" width="16" height="4" fill="#fff" opacity="0.55"/>
+              </g>
 
-          <!-- Toronto, Canada -->
-          <g class="hero-pin hero-pin--toronto" transform="translate(527, 203)">
-            <ellipse class="hero-pin-pulse" cx="0" cy="0" rx="20" ry="7" fill="#0d2c4f"/>
-            <g class="hero-pin-drop">
-              <path d="M0 -95 C24.3 -95 44 -75.3 44 -51 C44 -17 0 22 0 22 C0 22 -44 -17 -44 -51 C-44 -75.3 -24.3 -95 0 -95 Z"
-                    fill="#0d2c4f" stroke="#ffffff" stroke-width="5"/>
-              <circle cx="0" cy="-51" r="16" fill="#ffffff"/>
-            </g>
-            <g class="hero-pin-label" transform="translate(0, -112)">
-              <rect x="-64" y="-30" width="128" height="34" rx="17" fill="#0d2c4f"/>
-              <text x="0" y="-7" text-anchor="middle">Toronto, Canada</text>
-            </g>
-          </g>
+              <!-- Toronto, Canada -->
+              <g class="hero-pin hero-pin--toronto" transform="translate(527, 203)">
+                <ellipse class="hero-pin-pulse" cx="0" cy="0" rx="20" ry="7" fill="#0d2c4f"/>
+                <g class="hero-pin-drop">
+                  <path d="M0 -95 C24.3 -95 44 -75.3 44 -51 C44 -17 0 22 0 22 C0 22 -44 -17 -44 -51 C-44 -75.3 -24.3 -95 0 -95 Z"
+                        fill="#0d2c4f" stroke="#ffffff" stroke-width="5"/>
+                  <circle cx="0" cy="-51" r="16" fill="#ffffff"/>
+                </g>
+                <g class="hero-pin-label" transform="translate(0, -112)">
+                  <rect x="-64" y="-30" width="128" height="34" rx="17" fill="#0d2c4f"/>
+                  <text x="0" y="-7" text-anchor="middle">Toronto, Canada</text>
+                </g>
+              </g>
 
-          <!-- Manila, Philippines -->
-          <g class="hero-pin hero-pin--manila" transform="translate(1518, 288)">
-            <ellipse class="hero-pin-pulse" cx="0" cy="0" rx="20" ry="7" fill="#8a1c2b"/>
-            <g class="hero-pin-drop">
-              <path d="M0 -95 C24.3 -95 44 -75.3 44 -51 C44 -17 0 22 0 22 C0 22 -44 -17 -44 -51 C-44 -75.3 -24.3 -95 0 -95 Z"
-                    fill="#8a1c2b" stroke="#ffffff" stroke-width="5"/>
-              <circle cx="0" cy="-51" r="16" fill="#ffffff"/>
-            </g>
-            <g class="hero-pin-label" transform="translate(0, -112)">
-              <rect x="-92" y="-30" width="184" height="34" rx="17" fill="#8a1c2b"/>
-              <text x="0" y="-7" text-anchor="middle">Manila, Philippines</text>
-            </g>
-          </g>
-        </svg>
+              <!-- Manila, Philippines -->
+              <g class="hero-pin hero-pin--manila" transform="translate(1518, 288)">
+                <ellipse class="hero-pin-pulse" cx="0" cy="0" rx="20" ry="7" fill="#8a1c2b"/>
+                <g class="hero-pin-drop">
+                  <path d="M0 -95 C24.3 -95 44 -75.3 44 -51 C44 -17 0 22 0 22 C0 22 -44 -17 -44 -51 C-44 -75.3 -24.3 -95 0 -95 Z"
+                        fill="#8a1c2b" stroke="#ffffff" stroke-width="5"/>
+                  <circle cx="0" cy="-51" r="16" fill="#ffffff"/>
+                </g>
+                <g class="hero-pin-label" transform="translate(0, -112)">
+                  <rect x="-92" y="-30" width="184" height="34" rx="17" fill="#8a1c2b"/>
+                  <text x="0" y="-7" text-anchor="middle">Manila, Philippines</text>
+                </g>
+              </g>
+            </svg>
+        </div>
+        {% endif %}
+        {% for slide in hero_slides %}
+        <div class="hero-slide hero-slide--{{ slide.fit }}{{ ' is-active' if loop.first and not hero_show_map }}" data-hero-slide>
+          {% if slide.link_url %}<a href="{{ slide.link_url }}" class="hero-slide-link" tabindex="-1">{% endif %}
+          <img src="{{ slide.image_url }}" alt="{{ slide.caption or 'RGC Door-to-Door Box Express Service' }}"{{ ' loading="lazy"' if hero_show_map or not loop.first }}>
+          {% if slide.link_url %}</a>{% endif %}
+        </div>
+        {% endfor %}
+        {% if total_slides > 1 %}
+        <button type="button" class="hero-nav hero-nav--prev" data-hero-prev aria-label="Previous picture">&#8249;</button>
+        <button type="button" class="hero-nav hero-nav--next" data-hero-next aria-label="Next picture">&#8250;</button>
+        <div class="hero-dots" role="tablist" aria-label="Choose a picture">
+          {% for i in range(total_slides) %}
+          <button type="button" class="hero-dot{{ ' is-active' if loop.first }}" data-hero-dot="{{ i }}" aria-label="Show picture {{ i + 1 }}"></button>
+          {% endfor %}
+        </div>
+        {% endif %}
       </div>
     </div>
     <div class="hero-text">
@@ -60,6 +82,7 @@
     </div>
   </div>
 </section>
+{% if hero_slides %}<script src="{{ url_for('static', filename='js/hero-slider.js') }}" defer></script>{% endif %}
 
 <section class="section">
   <div class="container">

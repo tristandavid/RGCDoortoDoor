@@ -1105,6 +1105,7 @@ ADMIN_SECTIONS = [
      {"admin_users", "admin_user_new", "admin_user_edit"}),
     ("🛍️", "Products", "admin_products",
      {"admin_products", "admin_product_new", "admin_product_edit"}),
+    ("🖼️", "Slideshow", "admin_hero", {"admin_hero"}),
     ("📄", "Pages", "admin_pages", {"admin_pages", "admin_page_edit"}),
     ("📁", "Documents", "admin_documents",
      {"admin_documents", "admin_document_new", "admin_document_edit", "admin_document_preview",
@@ -1270,6 +1271,29 @@ class ProductImage(db.Model):
             cascade="all, delete-orphan",
         ),
     )
+
+    @property
+    def image_url(self):
+        return url_for("static", filename=self.image_filename)
+
+
+class HeroSlide(db.Model):
+    """One picture in the rotating slideshow at the top of the homepage.
+    Managed from Admin > Homepage Slideshow. The built-in Toronto -> Manila
+    route map is NOT a row here (it's drawn by home.html and switched on/off
+    with the "hero_show_map" setting); these rows are the extra pictures
+    that rotate alongside it."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    image_filename = db.Column(db.String(300), nullable=False)
+    caption = db.Column(db.String(200), nullable=True)   # also used as the image's alt text
+    link_url = db.Column(db.String(500), nullable=True)  # optional: clicking the slide goes here
+    # "cover" fills the frame (edges may be cropped); "contain" shows the
+    # whole picture with white bars if its shape differs from the frame.
+    fit = db.Column(db.String(10), default="contain", nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    sort_order = db.Column(db.Integer, default=0, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
     @property
     def image_url(self):
@@ -2089,6 +2113,13 @@ def delete_uploaded_image(key):
     """Best-effort delete of a locally stored image; safe to call with None."""
     if not key:
         return
+    # Never delete the site's own built-in artwork. static/images/ holds the
+    # logo and the homepage map (hero-flyer.png) -- and the seeded promo post
+    # points at that same map file, so deleting or re-imaging that post used
+    # to delete the homepage picture off the server. Admin uploads live under
+    # uploads/, hero/, branding/, documents/ and invoices/ instead.
+    if key.replace("\\", "/").lstrip("/").startswith("images/"):
+        return
     path = os.path.join(app.static_folder, key)
     try:
         if os.path.isfile(path):
@@ -2602,7 +2633,21 @@ def home():
         .limit(3)
         .all()
     )
-    return render_template("home.html", latest_posts=latest_posts)
+    hero_slides = (
+        HeroSlide.query.filter_by(is_active=True)
+        .order_by(HeroSlide.sort_order, HeroSlide.id)
+        .all()
+    )
+    # The map slide is shown unless switched off AND there's something else
+    # to show -- the hero should never end up empty.
+    show_map = get_setting("hero_show_map", "1") == "1" or not hero_slides
+    return render_template(
+        "home.html",
+        latest_posts=latest_posts,
+        hero_slides=hero_slides,
+        hero_show_map=show_map,
+        hero_interval_ms=_hero_interval_seconds() * 1000,
+    )
 
 
 @app.route("/about-us")
@@ -3719,6 +3764,205 @@ def admin_subscriber_delete(subscriber_id):
     return redirect(url_for("admin_subscribers"))
 
 
+# ---------------------------------------------------------------------------
+# Homepage slideshow — the rotating pictures at the top of the homepage.
+# ---------------------------------------------------------------------------
+
+HERO_MAX_SLIDES = 12
+
+
+def _hero_interval_seconds():
+    try:
+        return max(2, min(30, int(get_setting("hero_interval", "5"))))
+    except (TypeError, ValueError):
+        return 5
+
+
+def _hero_slides_in_order():
+    return HeroSlide.query.order_by(HeroSlide.sort_order, HeroSlide.id).all()
+
+
+# Every slideshow picture is converted to exactly this size (5:4, the same
+# shape as the homepage frame) so letter, legal, portrait, landscape and phone
+# photos all look uniform. 1512 px wide is ~2.5x the widest the frame is ever
+# drawn, so it stays sharp on high-density screens without being heavy.
+HERO_IMAGE_SIZE = (1512, 1200)
+HERO_JPEG_QUALITY = 82
+
+
+def save_hero_image(file_storage, fit="contain"):
+    """Validate, resize and compress an uploaded slideshow picture.
+
+    The result is always a HERO_IMAGE_SIZE JPEG saved under static/hero/.
+      fit="contain": the whole picture is kept and centered on a white
+                     background (right for flyers -- nothing gets cut off).
+      fit="cover":   the picture fills the frame and the overflow is
+                     cropped from the center (right for photos).
+    Returns (stored_key, original_bytes, new_bytes) or None after flashing
+    an error."""
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    if not file_storage or not file_storage.filename:
+        return None
+    if not _has_allowed_extension(file_storage.filename, ALLOWED_EXTENSIONS):
+        nice_list = ", ".join(sorted(ext.upper() for ext in ALLOWED_EXTENSIONS))
+        flash(f"That file type isn't supported. Please use: {nice_list}.", "error")
+        return None
+    raw = file_storage.read()
+    try:
+        image = Image.open(io.BytesIO(raw))
+        image.load()  # force decoding now so a corrupt file fails here, not later
+        image = ImageOps.exif_transpose(image)  # phone photos: honor rotation
+        if image.mode in ("RGBA", "LA", "P"):
+            # Flatten transparency onto white (JPEG has no alpha channel).
+            image = image.convert("RGBA")
+            flat = Image.new("RGB", image.size, (255, 255, 255))
+            flat.paste(image, mask=image.getchannel("A"))
+            image = flat
+        else:
+            image = image.convert("RGB")  # also handles CMYK / grayscale
+
+        if fit == "cover":
+            out = ImageOps.fit(image, HERO_IMAGE_SIZE, Image.LANCZOS, centering=(0.5, 0.5))
+        else:
+            scaled = ImageOps.contain(image, HERO_IMAGE_SIZE, Image.LANCZOS)
+            out = Image.new("RGB", HERO_IMAGE_SIZE, (255, 255, 255))
+            out.paste(scaled, ((HERO_IMAGE_SIZE[0] - scaled.width) // 2,
+                               (HERO_IMAGE_SIZE[1] - scaled.height) // 2))
+
+        folder = os.path.join(app.static_folder, "hero")
+        os.makedirs(folder, exist_ok=True)
+        filename = f"{uuid.uuid4().hex}.jpg"
+        path = os.path.join(folder, filename)
+        out.save(path, "JPEG", quality=HERO_JPEG_QUALITY, optimize=True, progressive=True)
+        return f"hero/{filename}", len(raw), os.path.getsize(path)
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        flash("That file couldn't be read as a picture. Try saving it as a PNG or JPG first.", "error")
+        return None
+
+
+def _size_note(before, after):
+    def nice(n):
+        return f"{n / 1024 / 1024:.1f} MB" if n >= 1024 * 1024 else f"{max(1, round(n / 1024))} KB"
+    return f"{nice(before)} \u2192 {nice(after)}"
+
+
+def _safe_link(url):
+    """Only keep http(s) links or site-relative paths for slide links."""
+    url = (url or "").strip()
+    if not url:
+        return None
+    if url.startswith("/") and not url.startswith("//"):
+        return url[:500]
+    if url.lower().startswith(("http://", "https://")):
+        return url[:500]
+    return None
+
+
+@app.route("/admin/hero")
+@login_required
+def admin_hero():
+    return render_template(
+        "admin/hero.html",
+        slides=_hero_slides_in_order(),
+        show_map=get_setting("hero_show_map", "1") == "1",
+        interval=_hero_interval_seconds(),
+        max_slides=HERO_MAX_SLIDES,
+    )
+
+
+@app.route("/admin/hero/upload", methods=["POST"])
+@login_required
+def admin_hero_upload():
+    if HeroSlide.query.count() >= HERO_MAX_SLIDES:
+        flash(f"The slideshow can hold up to {HERO_MAX_SLIDES} pictures. Delete one first.", "error")
+        return redirect(url_for("admin_hero"))
+    uploaded = request.files.get("image")
+    if not uploaded or not uploaded.filename:
+        flash("Please choose a picture to upload.", "error")
+        return redirect(url_for("admin_hero"))
+    fit = request.form.get("fit") if request.form.get("fit") in ("cover", "contain") else "contain"
+    saved = save_hero_image(uploaded, fit)
+    if not saved:
+        return redirect(url_for("admin_hero"))
+    key, before, after = saved
+    last = db.session.query(db.func.max(HeroSlide.sort_order)).scalar()
+    db.session.add(HeroSlide(
+        image_filename=key,
+        caption=(request.form.get("caption") or "").strip()[:200] or None,
+        link_url=_safe_link(request.form.get("link_url")),
+        fit=fit,
+        sort_order=(last if last is not None else -1) + 1,
+    ))
+    db.session.commit()
+    flash(f"Picture added and resized to fit the slideshow ({_size_note(before, after)}).", "success")
+    return redirect(url_for("admin_hero"))
+
+
+@app.route("/admin/hero/settings", methods=["POST"])
+@login_required
+def admin_hero_settings():
+    set_setting("hero_show_map", "1" if request.form.get("show_map") else "0")
+    try:
+        seconds = max(2, min(30, int(request.form.get("interval", "5"))))
+    except ValueError:
+        seconds = 5
+    set_setting("hero_interval", str(seconds))
+    flash("Slideshow settings saved.", "success")
+    return redirect(url_for("admin_hero"))
+
+
+@app.route("/admin/hero/<int:slide_id>/edit", methods=["POST"])
+@login_required
+def admin_hero_edit(slide_id):
+    slide = HeroSlide.query.get_or_404(slide_id)
+    slide.caption = (request.form.get("caption") or "").strip()[:200] or None
+    slide.link_url = _safe_link(request.form.get("link_url"))
+    slide.is_active = bool(request.form.get("is_active"))
+    replacement = request.files.get("image")
+    if replacement and replacement.filename:
+        # "How it fits" only matters when a new picture is supplied -- the
+        # stored file is already cropped/padded to the frame size.
+        fit = request.form.get("fit") if request.form.get("fit") in ("cover", "contain") else "contain"
+        saved = save_hero_image(replacement, fit)
+        if saved:
+            old_key = slide.image_filename
+            slide.image_filename = saved[0]
+            slide.fit = fit
+            delete_uploaded_image(old_key)
+    db.session.commit()
+    flash("Slide saved.", "success")
+    return redirect(url_for("admin_hero"))
+
+
+@app.route("/admin/hero/<int:slide_id>/move/<direction>", methods=["POST"])
+@login_required
+def admin_hero_move(slide_id, direction):
+    slides = _hero_slides_in_order()
+    index = next((i for i, s in enumerate(slides) if s.id == slide_id), None)
+    if index is None or direction not in ("up", "down"):
+        abort(404)
+    swap = index - 1 if direction == "up" else index + 1
+    if 0 <= swap < len(slides):
+        slides[index], slides[swap] = slides[swap], slides[index]
+    # Renumber the whole list so ties/gaps can never make a move a no-op.
+    for position, slide in enumerate(slides):
+        slide.sort_order = position
+    db.session.commit()
+    return redirect(url_for("admin_hero"))
+
+
+@app.route("/admin/hero/<int:slide_id>/delete", methods=["POST"])
+@login_required
+def admin_hero_delete(slide_id):
+    slide = HeroSlide.query.get_or_404(slide_id)
+    delete_uploaded_image(slide.image_filename)
+    db.session.delete(slide)
+    db.session.commit()
+    flash("Picture removed from the slideshow.", "success")
+    return redirect(url_for("admin_hero"))
+
+
 @app.route("/admin/pages")
 @login_required
 def admin_pages():
@@ -4550,7 +4794,7 @@ def admin_backup_files():
     """Download a ZIP of all uploaded static files (uploads, branding, invoices, documents)."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for subfolder in ("uploads", "branding", "invoices", "documents"):
+        for subfolder in ("uploads", "branding", "invoices", "documents", "hero"):
             folder_path = os.path.join(app.static_folder, subfolder)
             if not os.path.isdir(folder_path):
                 continue
@@ -4616,7 +4860,7 @@ def admin_restore_files():
                 norm = os.path.normpath(member)
                 if norm.startswith("..") or (
                     not norm.startswith("uploads") and not norm.startswith("branding")
-                    and not norm.startswith("invoices")
+                    and not norm.startswith("invoices") and not norm.startswith("hero")
                 ):
                     continue
                 dest = os.path.join(app.static_folder, norm)

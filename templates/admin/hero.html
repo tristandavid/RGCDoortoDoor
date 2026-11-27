@@ -1,0 +1,112 @@
+{% extends "admin/_admin_base.html" %}
+{% block title %}Homepage Slideshow | {{ company.name }}{% endblock %}
+{% block page_title %}Homepage Slideshow{% endblock %}
+{% block page_subtitle %}<p>The pictures that rotate at the top of your homepage</p>{% endblock %}
+{% block admin_content %}
+
+<div class="admin-card">
+  <h3 style="margin-top:0;">Slideshow settings</h3>
+  <form class="admin-form" method="post" action="{{ url_for('admin_hero_settings') }}">
+    <label style="display:flex; align-items:center; gap:10px; font-weight:600;">
+      <input type="checkbox" name="show_map" value="1" {{ 'checked' if show_map }}>
+      Include the Toronto &rarr; Manila route map as the first picture
+    </label>
+    <div>
+      <label for="interval">Seconds each picture stays on screen</label>
+      <input type="number" id="interval" name="interval" min="2" max="30" value="{{ interval }}" style="max-width:120px;">
+    </div>
+    <div><button type="submit" class="btn btn-primary">Save settings</button></div>
+  </form>
+  <p style="color:var(--text-muted); font-size:.88rem; margin-bottom:0;">
+    If you turn the map off and have no other pictures, the map is shown anyway so the homepage is never empty.
+  </p>
+</div>
+
+<div class="admin-card" style="margin-top:20px;">
+  <h3 style="margin-top:0;">Add a picture</h3>
+  <form class="admin-form" method="post" action="{{ url_for('admin_hero_upload') }}" enctype="multipart/form-data">
+    <div>
+      <label for="image">Picture (PNG, JPG, GIF or WEBP)</label>
+      <input type="file" id="image" name="image" accept="image/png,image/jpeg,image/gif,image/webp" required>
+      <small style="display:block; margin-top:6px; color:var(--text-muted);">Any size or shape works &mdash; letter, legal, portrait, landscape, phone photos. Every picture is automatically resized to the same frame and compressed, so the page stays fast.</small>
+    </div>
+    <div>
+      <label for="caption">Description (optional &mdash; read aloud by screen readers)</label>
+      <input type="text" id="caption" name="caption" maxlength="200" placeholder="e.g. RGC delivery van at a customer's door">
+    </div>
+    <div>
+      <label for="link_url">Link when clicked (optional)</label>
+      <input type="text" id="link_url" name="link_url" maxlength="500" placeholder="e.g. /rates or https://example.com">
+    </div>
+    <div>
+      <label for="fit">How it fits</label>
+      <select id="fit" name="fit">
+        <option value="contain">Show the whole picture &mdash; white bars if the shape differs (best for flyers)</option>
+        <option value="cover">Fill the frame &mdash; edges are cropped (best for photos)</option>
+      </select>
+    </div>
+    <div><button type="submit" class="btn btn-primary">Upload picture</button></div>
+  </form>
+  <p style="color:var(--text-muted); font-size:.88rem; margin-bottom:0;">
+    Up to {{ max_slides }} pictures ({{ slides|length }} used). Files up to 20&nbsp;MB are fine &mdash; they&rsquo;re shrunk automatically.
+  </p>
+</div>
+
+<div class="admin-card" style="margin-top:20px;">
+  <h3 style="margin-top:0;">Pictures in the slideshow</h3>
+  {% if not slides %}
+    <p style="color:var(--text-muted); margin-bottom:0;">No extra pictures yet &mdash; the homepage shows just the route map. Upload one above to start the slideshow.</p>
+  {% else %}
+  <p style="color:var(--text-muted);">They show in this order, top to bottom{{ ', after the route map' if show_map }}. Untick &ldquo;Show&rdquo; to hide one without deleting it.</p>
+  <div class="table-scroll">
+    <table class="admin-table">
+      <thead>
+        <tr><th>Order</th><th>Picture</th><th>Details</th><th>Show</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for slide in slides %}
+        <tr>
+          <td style="white-space:nowrap;">
+            <form method="post" action="{{ url_for('admin_hero_move', slide_id=slide.id, direction='up') }}" style="display:inline;">
+              <button type="submit" class="btn btn-small btn-outline" style="color:var(--primary); border-color:var(--primary);" {{ 'disabled' if loop.first }} aria-label="Move up">&uarr;</button>
+            </form>
+            <form method="post" action="{{ url_for('admin_hero_move', slide_id=slide.id, direction='down') }}" style="display:inline;">
+              <button type="submit" class="btn btn-small btn-outline" style="color:var(--primary); border-color:var(--primary);" {{ 'disabled' if loop.last }} aria-label="Move down">&darr;</button>
+            </form>
+          </td>
+          <td>
+            <img src="{{ slide.image_url }}" alt="{{ slide.caption or 'Slideshow picture' }}" style="width:140px; height:auto; border-radius:8px; border:1px solid var(--border); {{ 'opacity:.45;' if not slide.is_active }}">
+          </td>
+          <td>
+            <form id="slide-form-{{ slide.id }}" method="post" action="{{ url_for('admin_hero_edit', slide_id=slide.id) }}" enctype="multipart/form-data"></form>
+            <div style="display:flex; flex-direction:column; gap:8px; min-width:230px;">
+              <input type="text" form="slide-form-{{ slide.id }}" name="caption" value="{{ slide.caption or '' }}" maxlength="200" placeholder="Description">
+              <input type="text" form="slide-form-{{ slide.id }}" name="link_url" value="{{ slide.link_url or '' }}" maxlength="500" placeholder="Link (optional)">
+              <label style="font-size:.8rem; color:var(--text-muted); margin-bottom:-4px;">Replace the picture (optional)</label>
+              <input type="file" form="slide-form-{{ slide.id }}" name="image" accept="image/png,image/jpeg,image/gif,image/webp">
+              <select form="slide-form-{{ slide.id }}" name="fit" title="Used only if you choose a new picture above">
+                <option value="contain" {{ 'selected' if slide.fit != 'cover' }}>New picture: show whole</option>
+                <option value="cover" {{ 'selected' if slide.fit == 'cover' }}>New picture: fill &amp; crop</option>
+              </select>
+            </div>
+          </td>
+          <td>
+            <label style="display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" form="slide-form-{{ slide.id }}" name="is_active" value="1" {{ 'checked' if slide.is_active }}> Show
+            </label>
+          </td>
+          <td style="white-space:nowrap;">
+            <button type="submit" form="slide-form-{{ slide.id }}" class="btn btn-small btn-primary">Save</button>
+            <form method="post" action="{{ url_for('admin_hero_delete', slide_id=slide.id) }}" style="display:inline;" onsubmit="return confirm('Remove this picture from the slideshow?');">
+              <button type="submit" class="btn btn-small btn-outline" style="color:#b3261e; border-color:#b3261e;">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
