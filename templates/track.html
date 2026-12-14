@@ -13,14 +13,23 @@
 <section class="section">
   <div class="container" style="max-width:720px;">
     <div class="quick-track" style="padding:20px;">
-      <iframe
-        src="https://rpxpressinc.com/k4rgo/php/packagefinder.php"
-        width="100%"
-        height="600"
-        frameborder="0"
-        style="border: 1px solid #ccc; border-radius: 6px;"
-        title="RP Express Package Finder">
-      </iframe>
+      <form class="track-form" action="https://rpxpressinc.com/k4rgo/php/packagefinder.php"
+            method="POST" target="rpx_tracker_frame" style="margin-bottom:16px;"
+            onsubmit="document.getElementById('rpxResults').style.display='block';">
+        <label for="xpnum" class="sr-only">Tracking Number</label>
+        <input type="text" id="xpnum" name="xpnum" placeholder="Enter Tracking Number" required>
+        <button type="submit">Track Package</button>
+      </form>
+
+      <!-- Results box. Hidden until a search, because the RP Express page lists
+           other customers' details when opened without a tracking number.
+           The iframe is shifted up 164px to crop off RP Express's own
+           "RPX Package Finder" heading and form, leaving only the result. -->
+      <div id="rpxResults" class="rpx-results" style="display:none;">
+        <div class="rpx-results-crop">
+          <iframe name="rpx_tracker_frame" title="RP Express Tracking Results"></iframe>
+        </div>
+      </div>
     </div>
   </div>
 </section>
