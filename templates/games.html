@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Games | {{ company.name }}{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="container">
+    <h1>Games</h1>
+    <p>Free games to play while you wait for your box &mdash; no download needed</p>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container">
+    <div class="games-grid">
+      {% for game in games %}
+        <a class="game-card" href="{{ url_for('game_play', slug=game.slug) }}">
+          <img src="{{ url_for('static', filename='images/games/' ~ game.slug ~ '.svg') }}" alt="{{ game.title }}" loading="lazy">
+          <div class="game-card-body">
+            <h3>{{ game.title }}</h3>
+            <p>{{ game.blurb }}</p>
+            <span class="game-card-play">▶ Play</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}

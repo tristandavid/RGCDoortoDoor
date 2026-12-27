@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ game.title }} | Games | {{ company.name }}{% endblock %}
+{% block content %}
+
+<section class="section game-page">
+  <div class="container">
+    <a href="{{ url_for('games') }}" class="game-back">&larr; All games</a>
+    <h1 class="game-title">{{ game.title }}</h1>
+
+    <div class="game-layout">
+      <div class="game-stage">
+        <canvas id="game-canvas" width="{{ game.width }}" height="{{ game.height }}" tabindex="0"
+                aria-label="{{ game.title }} game"></canvas>
+        <div id="game-controls" class="game-controls"></div>
+      </div>
+
+      <aside class="game-help">
+        <h3>How to play</h3>
+        <ul>
+          {% for line in game.how %}<li>{{ line }}</li>{% endfor %}
+        </ul>
+        <h3>More games</h3>
+        <div class="game-more">
+          {% for g in games if g.slug != game.slug %}
+            <a href="{{ url_for('game_play', slug=g.slug) }}">
+              <img src="{{ url_for('static', filename='images/games/' ~ g.slug ~ '.svg') }}" alt="">
+              <span>{{ g.title }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<script src="{{ static_v('js/games/common.js') }}"></script>
+<script src="{{ static_v('js/games/' ~ game.slug ~ '.js') }}"></script>
+{% endblock %}

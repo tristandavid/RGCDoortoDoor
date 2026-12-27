@@ -73,6 +73,7 @@
         <a href="{{ url_for('rates') }}" class="{{ 'active' if request.endpoint=='rates' }}">Rates</a>
         <a href="{{ url_for('sari_sari') }}" class="{{ 'active' if request.endpoint=='sari_sari' }}">Sari Sari by: Regueca</a>
         <a href="{{ url_for('updates') }}" class="{{ 'active' if request.endpoint in ['updates', 'update_detail'] }}">RGC Blog</a>
+        <a href="{{ url_for('games') }}" class="{{ 'active' if request.endpoint in ['games', 'game_play'] }}">🎮 Games</a>
         <a href="{{ url_for('cart_view') }}" class="{{ 'active' if request.endpoint in ['cart_view', 'checkout'] }}">🛒 Cart{% if cart_count %} ({{ cart_count }}){% endif %}</a>
         <a href="{{ url_for('track') }}" class="nav-track-btn {{ 'active' if request.endpoint=='track' }}">📦 Track Package</a>
       </nav>
