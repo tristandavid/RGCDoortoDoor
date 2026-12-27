@@ -2829,6 +2829,16 @@ def book_a_pickup():
     )
 
 
+# Google AdSense ads.txt — must be served at the site root
+# (https://rgcdoortodoorboxservices.ca/ads.txt) as plain text.
+ADS_TXT = "google.com, pub-2714892854066757, DIRECT, f08c47fec0942fa0\n"
+
+
+@app.route("/ads.txt")
+def ads_txt():
+    return app.response_class(ADS_TXT, mimetype="text/plain")
+
+
 @app.route("/privacy-policy")
 def privacy_policy():
     return render_template("privacy_policy.html", page_body=get_page_content("privacy-policy"))
