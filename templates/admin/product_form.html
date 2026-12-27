@@ -2,10 +2,20 @@
 {% block title %}{{ 'Edit Product' if product else 'New Product' }} | {{ company.name }}{% endblock %}
 {% block page_title %}{{ 'Edit Product' if product else 'New Product' }}{% endblock %}
 {% block page_subtitle %}<p>Add a packaging item or empty box to sell on the site</p>{% endblock %}
+{% block head_extra %}
+<!-- Quill rich text editor for the product description (same as Updates posts) -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css" rel="stylesheet">
+<style>
+  #description-editor { background:#fff; font-size:1rem; }
+  #description-editor .ql-editor { min-height:160px; max-height:420px; overflow-y:auto; }
+  .ql-toolbar.ql-snow { border-radius:6px 6px 0 0; border-color:var(--border); background:var(--bg-alt); }
+  .ql-container.ql-snow { border-color:var(--border); border-radius:0 0 6px 6px; }
+</style>
+{% endblock %}
 {% block admin_content %}
 
 <div class="admin-card">
-  <form class="admin-form" method="post" enctype="multipart/form-data">
+  <form class="admin-form" method="post" enctype="multipart/form-data" id="product-form">
     <div>
       <label for="category">Category</label>
       <select id="category" name="category" required>
@@ -20,8 +30,10 @@
       <input type="text" id="name" name="name" value="{{ product.name if product else '' }}" placeholder="e.g. Medium Balikbayan Box" required>
     </div>
     <div>
-      <label for="description">Description (optional)</label>
-      <textarea id="description" name="description" placeholder="Size, material, what it's good for...">{{ product.description if product and product.description else '' }}</textarea>
+      <label>Description (optional)</label>
+      {# Hidden textarea is what gets submitted; Quill writes HTML into it #}
+      <textarea id="description" name="description" style="display:none;">{{ product.description if product and product.description else '' }}</textarea>
+      <div id="description-editor"></div>
     </div>
     <div>
       <label for="price">Price (optional &mdash; leave blank to show &ldquo;Contact for pricing&rdquo;)</label>
@@ -72,5 +84,39 @@
     </div>
   </form>
 </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
+<script>
+(function () {
+  var field = document.getElementById('description');
+  var quill = new Quill('#description-editor', {
+    theme: 'snow',
+    placeholder: "Size, material, what it's good for...",
+    modules: {
+      toolbar: [
+        [{ header: [1, 2, 3, false] }],
+        ['bold', 'italic', 'underline', 'strike'],
+        [{ color: [] }, { background: [] }],
+        [{ list: 'ordered' }, { list: 'bullet' }],
+        [{ align: [] }],
+        ['link', 'image'],
+        ['blockquote', 'code-block'],
+        ['clean']
+      ]
+    }
+  });
+  // Existing description: HTML loads as-is, older plain-text ones as text
+  var existing = field.value;
+  if (existing) {
+    if (existing.trim().charAt(0) === '<') { quill.root.innerHTML = existing; }
+    else { quill.setText(existing); }
+  }
+  // On save, copy the editor's HTML into the hidden field (empty editor = no description)
+  document.getElementById('product-form').addEventListener('submit', function () {
+    var empty = quill.getText().trim() === '' && !quill.root.querySelector('img');
+    field.value = empty ? '' : quill.root.innerHTML;
+  });
+})();
+</script>
 
 {% endblock %}

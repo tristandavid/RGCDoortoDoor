@@ -1857,3 +1857,16 @@ form.newsletter-form { gap: 6px; margin-top: 6px; }
   margin-top: -164px;   /* hides RP Express's heading + XP Number form */
   border: 0;
 }
+
+/* Formatted product descriptions (Quill editor output) */
+.rich-text h1, .rich-text h2, .rich-text h3 { margin: 1rem 0 .5rem; }
+.rich-text p { margin: 0 0 .75rem; }
+.rich-text ul, .rich-text ol { padding-left: 1.5rem; margin: 0 0 .75rem; }
+.rich-text li { margin-bottom: .25rem; }
+.rich-text a { color: var(--primary); }
+.rich-text blockquote { border-left: 4px solid var(--primary); padding-left: 1rem; color: var(--text-muted); margin: 1rem 0; }
+.rich-text img { max-width: 100%; border-radius: 8px; }
+.rich-text .ql-align-center { text-align: center; }
+.rich-text .ql-align-right { text-align: right; }
+.rich-text .ql-align-justify { text-align: justify; }
+.pd-description.rich-text { white-space: normal; }
