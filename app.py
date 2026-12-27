@@ -1761,6 +1761,7 @@ CUSTOMER_ALWAYS_ALLOWED_ENDPOINTS = {
     "checkout", "order_confirmation", "order_confirmation_invoice",
     "order_invoice",  # /order-confirmation/<number>/invoice.pdf
     "privacy_policy", "terms_and_conditions", "newsletter_signup", "healthz",
+    "games", "game_play",  # free browser games
     # customer portal / auth endpoints
     "customer_portal", "customer_logout", "customer_login", "customer_register",
     "customer_profile_update", "customer_forgot_password", "customer_reset_password",
@@ -3157,6 +3158,74 @@ def update_detail(post_id):
     if not post.is_published and not session.get("is_admin"):
         abort(404)
     return render_template("update_detail.html", post=post)
+
+
+# --- Games -------------------------------------------------------------------
+# Free browser games for visitors (Games link in the top navigation). Each
+# game is a self-contained canvas script in static/js/games/<slug>.js with a
+# thumbnail at static/images/games/<slug>.svg; game_play.html wraps it.
+GAMES = [
+    {
+        "slug": "brick-game", "title": "Brick Game",
+        "blurb": "Stack the falling bricks and clear full lines.",
+        "width": 480, "height": 600,
+        "how": ["Left / Right arrows: move", "Up arrow: rotate", "Down arrow: drop faster",
+                "Space: drop straight down", "P: pause \u00b7 Enter: start / restart"],
+    },
+    {
+        "slug": "solitaire", "title": "Solitaire",
+        "blurb": "Classic Klondike. Build the four suits from Ace to King.",
+        "width": 760, "height": 640,
+        "how": ["Click a card, then click where it should go",
+                "Double-click a card to send it to the top-right piles",
+                "Click the deck to turn over a card",
+                "U: undo \u00b7 N: new game"],
+    },
+    {
+        "slug": "chess", "title": "Chess",
+        "blurb": "Play against the computer or a friend on the same screen.",
+        "width": 560, "height": 610,
+        "how": ["Click a piece, then click a highlighted square",
+                "You play White against the computer",
+                "Use the buttons below for 2 players, undo or a new game"],
+    },
+    {
+        "slug": "maze-dash", "title": "Maze Dash",
+        "blurb": "Collect every dot and stay away from the beetles.",
+        "width": 494, "height": 586,
+        "how": ["Arrow keys: move", "Big gems make the beetles scared for a few seconds",
+                "Catch scared beetles for bonus points",
+                "Enter: start / restart \u00b7 P: pause"],
+    },
+    {
+        "slug": "space-shooter", "title": "Space Shooter",
+        "blurb": "Blast the alien drones before they reach you.",
+        "width": 480, "height": 640,
+        "how": ["Left / Right arrows: fly", "Space: fire (hold to keep firing)",
+                "Clear a wave to face the next one", "Enter: start / restart \u00b7 P: pause"],
+    },
+    {
+        "slug": "snake", "title": "Snake",
+        "blurb": "Eat, grow longer and don't bite your own tail.",
+        "width": 480, "height": 520,
+        "how": ["Arrow keys: turn", "Don't hit the walls or yourself",
+                "Enter: start / restart \u00b7 P: pause"],
+    },
+]
+GAMES_BY_SLUG = {g["slug"]: g for g in GAMES}
+
+
+@app.route("/games")
+def games():
+    return render_template("games.html", games=GAMES)
+
+
+@app.route("/games/<slug>")
+def game_play(slug):
+    game = GAMES_BY_SLUG.get(slug)
+    if not game:
+        abort(404)
+    return render_template("game_play.html", game=game, games=GAMES)
 
 
 @app.route("/track", methods=["GET"])
