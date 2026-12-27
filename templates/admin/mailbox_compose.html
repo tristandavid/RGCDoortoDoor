@@ -2,6 +2,7 @@
 {% block title %}Compose Message | Mailbox | {{ company.name }}{% endblock %}
 {% block page_title %}Compose Message{% endblock %}
 {% block page_subtitle %}<p>Starts a new conversation, or continues an existing one if the address already has a thread</p>{% endblock %}
+{% block head_extra %}{% include "admin/_rich_editor.html" %}{% endblock %}
 {% block admin_content %}
 
 <a href="{{ url_for('admin_mailbox') }}" class="btn btn-outline" style="color:var(--primary); border-color:var(--primary); margin-bottom:20px; display:inline-block;">&larr; Back to Mailbox</a>
@@ -17,8 +18,9 @@
       <input type="text" id="subject" name="subject" required>
     </div>
     <div>
-      <label for="compose-body">Message</label>
-      <textarea id="compose-body" name="body" rows="8" placeholder="Type your message&hellip;" required></textarea>
+      <label>Message</label>
+      <input type="hidden" name="body_format" value="html">
+      <textarea id="compose-body" name="body" rows="8" data-rich-editor="email" placeholder="Type your message&hellip;" required></textarea>
     </div>
     <div>
       <button type="submit" class="btn btn-primary">Send</button>

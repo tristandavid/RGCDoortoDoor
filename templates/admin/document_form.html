@@ -2,6 +2,7 @@
 {% block title %}{{ 'Edit Document' if document else 'Upload Document' }} | {{ company.name }}{% endblock %}
 {% block page_title %}{{ 'Edit Document' if document else 'Upload Document' }}{% endblock %}
 {% block page_subtitle %}<p>Word (.doc/.docx), Excel (.xls/.xlsx), and PDF files</p>{% endblock %}
+{% block head_extra %}{% include "admin/_rich_editor.html" %}{% endblock %}
 {% block admin_content %}
 
 <div class="admin-card">
@@ -18,8 +19,8 @@
       </datalist>
     </div>
     <div>
-      <label for="description">Description (optional)</label>
-      <textarea id="description" name="description" placeholder="Notes about what this document is or when to use it">{{ document.description if document and document.description else '' }}</textarea>
+      <label>Description (optional)</label>
+      <textarea id="description" name="description" data-rich-editor="full" placeholder="Notes about what this document is or when to use it">{{ document.description if document and document.description else '' }}</textarea>
     </div>
     <div>
       <label for="file">{{ 'Replace file (optional)' if document else 'File' }}</label>

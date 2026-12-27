@@ -11,7 +11,11 @@
 
 <section class="section">
   <div class="container" style="max-width:800px;">
-    <p style="white-space:pre-line; line-height:1.7;">{{ page_body }}</p>
+    {% if '<' in page_body %}
+      <div class="rich-text" style="line-height:1.7;">{{ page_body | safe }}</div>
+    {% else %}
+      <p style="white-space:pre-line; line-height:1.7;">{{ page_body }}</p>
+    {% endif %}
 
     <h2 style="margin-top:32px;">Advertising</h2>
     <p style="line-height:1.7;">

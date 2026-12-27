@@ -13,7 +13,11 @@
   <div class="container contact-grid">
     <div class="contact-info">
       <h3>Get In Touch</h3>
-      <p style="white-space:pre-line;">{{ intro_text }}</p>
+      {% if '<' in intro_text %}
+        <div class="rich-text">{{ intro_text | safe }}</div>
+      {% else %}
+        <p style="white-space:pre-line;">{{ intro_text }}</p>
+      {% endif %}
       <ul>
         <li>📧 <strong>Email:</strong> {{ company.contact_email }}</li>
         <li>📍 <strong>Location:</strong> {{ company.location }}</li>

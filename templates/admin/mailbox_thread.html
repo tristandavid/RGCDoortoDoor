@@ -2,6 +2,7 @@
 {% block title %}{{ counterpart_name or thread_key }} | Mailbox | {{ company.name }}{% endblock %}
 {% block page_title %}{{ counterpart_name or thread_key }}{% endblock %}
 {% block page_subtitle %}<p>{{ thread_key }}</p>{% endblock %}
+{% block head_extra %}{% include "admin/_rich_editor.html" %}{% endblock %}
 {% block admin_content %}
 
 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:20px;">
@@ -26,7 +27,11 @@
       </div>
     </div>
     <div style="font-weight:700; margin-bottom:8px;">{{ msg.subject or '(no subject)' }}</div>
-    <div style="white-space:pre-wrap;">{{ msg.body_text or '(no message body)' }}</div>
+    {% if msg.direction == 'outbound' and msg.body_html %}
+      <div class="rich-text">{{ msg.body_html | safe }}</div>
+    {% else %}
+      <div style="white-space:pre-wrap;">{{ msg.body_text or '(no message body)' }}</div>
+    {% endif %}
   </div>
   {% endfor %}
 </div>
@@ -40,8 +45,9 @@
       <input type="text" id="reply-subject" name="subject" value="Re: {{ messages[-1].subject or 'your message' }}">
     </div>
     <div>
-      <label for="reply-body">Message</label>
-      <textarea id="reply-body" name="body" rows="6" placeholder="Type your reply&hellip;" required></textarea>
+      <label>Message</label>
+      <input type="hidden" name="body_format" value="html">
+      <textarea id="reply-body" name="body" rows="6" data-rich-editor="email" placeholder="Type your reply&hellip;" required></textarea>
     </div>
     <div>
       <button type="submit" class="btn btn-primary">Send Reply</button>
