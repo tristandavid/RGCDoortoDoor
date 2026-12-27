@@ -16,7 +16,7 @@
       </a>
       <div class="shop-card-body">
         <h3 title="{{ product.name }}"><a href="{{ url_for('product_detail', product_id=product.id) }}" class="shop-card-title-link">{{ product.name }}</a></h3>
-        {% if product.description %}<p>{{ product.description }}</p>{% endif %}
+        {% if product.description %}<p>{{ product.description | striptags }}</p>{% endif %}
         <div class="shop-card-footer">
           <div class="shop-card-price">
             {% if product.price is not none %}

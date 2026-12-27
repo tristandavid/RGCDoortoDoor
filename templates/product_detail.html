@@ -44,7 +44,13 @@
         <p class="pd-price-contact">Contact for pricing</p>
       {% endif %}
       <div class="pd-divider"></div>
-      {% if product.description %}<p class="pd-description">{{ product.description }}</p>{% endif %}
+      {% if product.description %}
+        {% if '<' in product.description %}
+          <div class="pd-description rich-text">{{ product.description | safe }}</div>
+        {% else %}
+          <p class="pd-description">{{ product.description }}</p>
+        {% endif %}
+      {% endif %}
     </div>
 
     <div class="pd-buybox">
