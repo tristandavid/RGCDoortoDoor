@@ -1,14 +1,15 @@
 {% extends "admin/_admin_base.html" %}
 {% block title %}Edit {{ page.label }} | {{ company.name }}{% endblock %}
 {% block page_title %}Edit: {{ page.label }}{% endblock %}
-{% block page_subtitle %}<p>Plain text only — leave a blank line between paragraphs. No HTML needed.</p>{% endblock %}
+{% block page_subtitle %}<p>Use the toolbar to format the text — headings, bold, lists, links and more.</p>{% endblock %}
+{% block head_extra %}{% include "admin/_rich_editor.html" %}{% endblock %}
 {% block admin_content %}
 
 <div class="admin-card">
   <form class="admin-form" method="post">
     <div>
-      <label for="body">Page text</label>
-      <textarea id="body" name="body" required style="min-height:360px;">{{ page.body }}</textarea>
+      <label>Page text</label>
+      <textarea id="body" name="body" required data-rich-editor="full">{{ page.body }}</textarea>
     </div>
     <div>
       <button type="submit" class="btn btn-primary">Save Changes</button>

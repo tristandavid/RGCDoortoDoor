@@ -1,0 +1,79 @@
+{# Shared formatting toolbar (Quill, same as Updates posts and products).
+   Include this once on a page, then add data-rich-editor to any textarea:
+     data-rich-editor="full"   headings, colours, lists, links, images...
+     data-rich-editor="email"  same minus images/code blocks (for emails)
+   The textarea stays the field that gets submitted; the editor writes its
+   HTML into it on submit (an empty editor submits an empty value). #}
+<link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css" rel="stylesheet">
+<style>
+  .rich-editor { background:#fff; font-size:1rem; }
+  .rich-editor .ql-editor { min-height:180px; max-height:520px; overflow-y:auto; }
+  .rich-editor-wrap .ql-toolbar.ql-snow { border-radius:6px 6px 0 0; border-color:var(--border); background:var(--bg-alt); }
+  .rich-editor-wrap .ql-container.ql-snow { border-color:var(--border); border-radius:0 0 6px 6px; }
+  .rich-editor-error { color:#b91c1c; font-size:0.85rem; margin-top:6px; display:none; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var toolbars = {
+    full: [
+      [{ header: [1, 2, 3, false] }],
+      ['bold', 'italic', 'underline', 'strike'],
+      [{ color: [] }, { background: [] }],
+      [{ list: 'ordered' }, { list: 'bullet' }],
+      [{ align: [] }],
+      ['link', 'image'],
+      ['blockquote', 'code-block'],
+      ['clean']
+    ],
+    email: [
+      [{ header: [1, 2, 3, false] }],
+      ['bold', 'italic', 'underline', 'strike'],
+      [{ color: [] }, { background: [] }],
+      [{ list: 'ordered' }, { list: 'bullet' }],
+      [{ align: [] }],
+      ['link', 'blockquote'],
+      ['clean']
+    ]
+  };
+  document.querySelectorAll('textarea[data-rich-editor]').forEach(function (field) {
+    var mode = toolbars[field.dataset.richEditor] ? field.dataset.richEditor : 'full';
+    var required = field.hasAttribute('required');
+    field.removeAttribute('required');   // hidden fields can't show the browser's "required" bubble
+    field.style.display = 'none';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'rich-editor-wrap';
+    var host = document.createElement('div');
+    host.className = 'rich-editor';
+    var err = document.createElement('div');
+    err.className = 'rich-editor-error';
+    err.textContent = 'This can\u2019t be empty.';
+    wrap.appendChild(host);
+    wrap.appendChild(err);
+    field.parentNode.insertBefore(wrap, field.nextSibling);
+
+    var quill = new Quill(host, {
+      theme: 'snow',
+      placeholder: field.getAttribute('placeholder') || '',
+      modules: { toolbar: toolbars[mode] }
+    });
+    var existing = field.value;
+    if (existing) {
+      if (existing.trim().charAt(0) === '<') { quill.root.innerHTML = existing; }
+      else { quill.setText(existing); }   // older plain-text content
+    }
+    if (field.form) {
+      field.form.addEventListener('submit', function (e) {
+        var empty = quill.getText().trim() === '' && !quill.root.querySelector('img');
+        field.value = empty ? '' : quill.root.innerHTML;
+        if (required && empty) {
+          e.preventDefault();
+          err.style.display = 'block';
+          quill.focus();
+        }
+      });
+    }
+  });
+});
+</script>

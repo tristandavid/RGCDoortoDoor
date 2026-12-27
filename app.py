@@ -404,7 +404,7 @@ def _push_to_all_devices(type_, title, body):
     threading.Thread(target=_send, daemon=True).start()
 
 
-def _send_email(to_email, subject, body, reply_to=None):
+def _send_email(to_email, subject, body, reply_to=None, html_body=None):
     """Low-level send shared by the contact form and the admin Mailbox.
 
     Returns True if Microsoft 365 accepted it, False otherwise (not
@@ -423,6 +423,14 @@ def _send_email(to_email, subject, body, reply_to=None):
     msg["To"] = to_email
     msg["Subject"] = subject
     msg.set_content(body)
+    if html_body:
+        # Formatted copy for email apps that show HTML; `body` stays the
+        # plain-text fallback for the rest.
+        msg.add_alternative(
+            '<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;'
+            'font-size:15px;line-height:1.5;color:#222;">' + html_body + "</body></html>",
+            subtype="html",
+        )
     if reply_to:
         msg["Reply-To"] = reply_to
 
@@ -695,7 +703,32 @@ QUICK_REPLIES = [
 ]
 
 
-def _send_mailbox_reply(thread_key, to_email, subject, body):
+def _html_to_text(html_body):
+    """Rough plain-text version of the Mailbox editor's HTML, used as the
+    email's text fallback and for the thread preview."""
+    import html as _html
+    import re as _re
+    text = _re.sub(r"(?i)<br\s*/?>", "\n", html_body)
+    text = _re.sub(r"(?i)<li[^>]*>", "\n• ", text)
+    text = _re.sub(r"(?i)</(p|div|h[1-6]|blockquote|ul|ol)>", "\n", text)
+    text = _re.sub(r"(?i)<a\s[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>", r"\2 (\1)", text)
+    text = _re.sub(r"<[^>]+>", "", text)
+    text = _html.unescape(text)
+    text = _re.sub(r"[ \t]+\n", "\n", text)
+    return _re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+def _mailbox_form_body():
+    """Reads the Mailbox compose/reply form: returns (plain_text, html_or_None).
+    The web form's formatting toolbar sends HTML (marked body_format=html);
+    anything else, e.g. the mobile app, sends plain text as before."""
+    raw = request.form.get("body", "").strip()
+    if raw and request.form.get("body_format") == "html":
+        return _html_to_text(raw), raw
+    return raw, None
+
+
+def _send_mailbox_reply(thread_key, to_email, subject, body, html_body=None):
     """Sends a reply/new message from the admin Mailbox via Microsoft 365
     SMTP (reusing the same _send_email plumbing the contact form uses) and,
     only on a successful send, saves it as an outbound MailboxMessage row so
@@ -703,6 +736,7 @@ def _send_mailbox_reply(thread_key, to_email, subject, body):
     """
     sent = _send_email(
         to_email=to_email, subject=subject, body=body, reply_to=CONTACT_RECIPIENT_EMAIL,
+        html_body=html_body,
     )
     if not sent:
         if not SMTP_PASSWORD:
@@ -716,6 +750,7 @@ def _send_mailbox_reply(thread_key, to_email, subject, body):
         to_email=to_email,
         subject=subject,
         body_text=body,
+        body_html=html_body,
         is_read=True,
     )
     db.session.add(message)
@@ -3367,12 +3402,12 @@ def admin_mailbox_reply(thread_key):
     thread_key = thread_key.lower()
     if not MailboxMessage.query.filter_by(thread_key=thread_key).first():
         abort(404)
-    body = request.form.get("body", "").strip()
+    body, html_body = _mailbox_form_body()
     if not body:
         flash("Reply can't be empty.", "error")
         return redirect(url_for("admin_mailbox_thread", thread_key=thread_key))
     subject = request.form.get("subject", "").strip() or "Re: your message"
-    _, error = _send_mailbox_reply(thread_key, thread_key, subject, body)
+    _, error = _send_mailbox_reply(thread_key, thread_key, subject, body, html_body)
     flash(error, "error") if error else flash("Reply sent.", "success")
     return redirect(url_for("admin_mailbox_thread", thread_key=thread_key))
 
@@ -3384,13 +3419,13 @@ def admin_mailbox_compose():
     if request.method == "POST":
         to_email = request.form.get("to_email", "").strip().lower()
         subject = request.form.get("subject", "").strip()
-        body = request.form.get("body", "").strip()
+        body, html_body = _mailbox_form_body()
         if not to_email or "@" not in to_email:
             flash("Enter a valid recipient email address.", "error")
         elif not subject or not body:
             flash("Subject and message can't be empty.", "error")
         else:
-            _, error = _send_mailbox_reply(to_email, to_email, subject, body)
+            _, error = _send_mailbox_reply(to_email, to_email, subject, body, html_body)
             if error:
                 flash(error, "error")
             else:
