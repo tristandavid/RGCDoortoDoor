@@ -2913,12 +2913,13 @@ def packaging_items():
 MEMBERS_ONLY_CATEGORIES = {"combo"}
 
 
-def render_members_only_gate(next_path, game=None):
+def render_members_only_gate(next_path, game=None, games_list=False):
     """Sign In / Create Account page shown to anonymous visitors. Words it
-    for the given game, or for Combo Box when no game is passed."""
+    for the given game or the games list, or for Combo Box otherwise."""
     return render_template(
         "members_only.html",
         game=game,
+        games_list=games_list,
         login_url=url_for("customer_login", next=next_path),
         register_url=url_for("customer_login", tab="register", next=next_path),
     )
@@ -3167,7 +3168,7 @@ def update_detail(post_id):
 # Free browser games for visitors (Games link in the top navigation). Each
 # game is a self-contained canvas script in static/js/games/<slug>.js with a
 # thumbnail at static/images/games/<slug>.svg; game_play.html wraps it.
-# Anyone can browse the list, but playing needs a signed-in customer account.
+# Both the list and the games need a signed-in customer account.
 GAMES = [
     {
         "slug": "brick-game", "title": "Brick Game",
@@ -3221,6 +3222,8 @@ GAMES_BY_SLUG = {g["slug"]: g for g in GAMES}
 
 @app.route("/games")
 def games():
+    if not get_current_customer():
+        return render_members_only_gate(request.path, games_list=True)
     return render_template("games.html", games=GAMES)
 
 
