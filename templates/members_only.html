@@ -9,6 +9,9 @@
     {% if game %}
     <h1>{{ game.title }}</h1>
     <p>{{ game.blurb }}</p>
+    {% elif games_list %}
+    <h1>Games</h1>
+    <p>Free games to play while you wait for your box &mdash; available to signed-in members</p>
     {% else %}
     <h1>Combo Box</h1>
     <p>Ready-made bundles of household essentials &mdash; available to signed-in members</p>
@@ -25,6 +28,10 @@
       <p>Our games are free for registered customers. Sign in to your
         account, or create one for free, and we'll bring you right back
         to your game.</p>
+      {% elif games_list %}
+      <h2>Sign In to Play Games</h2>
+      <p>Our games are free for registered customers. Sign in to your
+        account, or create one for free, to start playing.</p>
       {% else %}
       <h2>Sign In to View Combo Box</h2>
       <p>Combo Box bundles are available to registered customers only.
@@ -35,9 +42,6 @@
         <a href="{{ login_url }}" class="btn btn-primary">Sign In</a>
         <a href="{{ register_url }}" class="btn btn-outline" style="color:var(--primary); border-color:var(--primary);">Create Account</a>
       </div>
-      {% if game %}
-      <p style="margin:20px 0 0;"><a href="{{ url_for('games') }}">&larr; All games</a></p>
-      {% endif %}
     </div>
   </div>
 </section>
